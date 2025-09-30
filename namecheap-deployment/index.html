@@ -1,0 +1,1654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hushhly Admin Panel</title>
+    <meta name="description" content="Admin panel for Hushhly meditation app">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .sidebar-collapsed { width: 4rem; }
+        .sidebar-expanded { width: 16rem; }
+        .transition-width { transition: width 0.3s ease-in-out; }
+        .logo-text { transition: opacity 0.3s ease-in-out; }
+        .nav-text { transition: opacity 0.3s ease-in-out; }
+        /* Custom animations and hover effects */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateX(-100%); }
+            to { transform: translateX(0); }
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        @keyframes bounce {
+            0%, 20%, 53%, 80%, 100% { transform: translateY(0); }
+            40%, 43% { transform: translateY(-10px); }
+            70% { transform: translateY(-5px); }
+        }
+        
+        .animate-fadeIn {
+            animation: fadeIn 0.6s ease-out;
+        }
+        
+        .animate-slideIn {
+            animation: slideIn 0.5s ease-out;
+        }
+        
+        .animate-pulse-custom {
+            animation: pulse 2s infinite;
+        }
+        
+        .animate-bounce-custom {
+            animation: bounce 1s;
+        }
+        
+        /* Enhanced hover effects */
+        .card-hover {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-4px) scale(1.02);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        
+        .button-hover {
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .button-hover::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+        
+        .button-hover:hover::before {
+            left: 100%;
+        }
+        
+        .input-focus {
+            transition: all 0.3s ease;
+        }
+        
+        .input-focus:focus {
+            transform: scale(1.02);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        
+        /* Sidebar animations */
+        .sidebar-item {
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        
+        .sidebar-item::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            height: 100%;
+            width: 3px;
+            background: #3B82F6;
+            transform: scaleY(0);
+            transition: transform 0.3s ease;
+        }
+        
+        .sidebar-item:hover::before {
+            transform: scaleY(1);
+        }
+        
+        .sidebar-item:hover {
+            background: rgba(59, 130, 246, 0.1);
+            padding-left: 1rem;
+        }
+        
+        /* Loading spinner */
+        .spinner {
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #3B82F6;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            margin-right: 8px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Progress bar animation */
+        .progress-bar {
+            background: linear-gradient(90deg, #3B82F6, #8B5CF6, #EF4444);
+            background-size: 200% 100%;
+            animation: gradient 3s ease infinite;
+        }
+        
+        @keyframes gradient {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        /* Notification badge */
+        .notification-badge {
+            animation: pulse 2s infinite;
+        }
+        
+        /* Chart container hover */
+        .chart-container {
+            transition: all 0.3s ease;
+        }
+        
+        .chart-container:hover {
+            transform: scale(1.02);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900">
+    <div class="flex h-screen">
+        <!-- Sidebar -->
+        <div id="sidebar" class="sidebar-expanded transition-width bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 flex flex-col">
+            <!-- Logo Section -->
+            <div class="flex items-center justify-center px-4 py-6 border-b border-gray-200 dark:border-gray-700">
+                <img src="./public/Hushhly logo.png" alt="Hushhly Logo" class="h-12 w-auto flex-shrink-0">
+            </div>
+
+            <!-- Navigation -->
+            <nav class="flex-1 px-4 py-4 space-y-2 overflow-y-auto">
+                <a href="#dashboard" class="nav-item flex items-center px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300">
+                    <i class="fas fa-chart-line w-5 h-5 flex-shrink-0"></i>
+                    <span class="nav-text ml-3">Dashboard</span>
+                </a>
+                
+                <a href="#meditation" class="nav-item flex items-center px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700">
+                    <i class="fas fa-music w-5 h-5 flex-shrink-0"></i>
+                    <span class="nav-text ml-3">Meditation Management</span>
+                </a>
+                
+                <a href="#sleep-stories" class="nav-item flex items-center px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700">
+                    <i class="fas fa-headphones w-5 h-5 flex-shrink-0"></i>
+                    <span class="nav-text ml-3">Sleep Stories</span>
+                </a>
+                
+                <a href="#user-analytics" class="nav-item flex items-center px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700">
+                    <i class="fas fa-chart-bar w-5 h-5 flex-shrink-0"></i>
+                    <span class="nav-text ml-3">User Analytics</span>
+                </a>
+                
+                <a href="#user-retention" class="nav-item flex items-center px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700">
+                    <i class="fas fa-users w-5 h-5 flex-shrink-0"></i>
+                    <span class="nav-text ml-3">User Retention</span>
+                </a>
+                
+                <a href="#program-analytics" class="nav-item flex items-center px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700">
+                    <i class="fas fa-chart-pie w-5 h-5 flex-shrink-0"></i>
+                    <span class="nav-text ml-3">Program Analytics</span>
+                </a>
+                
+                <a href="#subscription" class="nav-item flex items-center px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700">
+                    <i class="fas fa-credit-card w-5 h-5 flex-shrink-0"></i>
+                    <span class="nav-text ml-3">Subscription Management</span>
+                </a>
+                
+                <a href="#notifications" class="nav-item flex items-center px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700">
+                    <i class="fas fa-bell w-5 h-5 flex-shrink-0"></i>
+                    <span class="nav-text ml-3">Notifications</span>
+                </a>
+                
+                <a href="#customer-support" class="nav-item flex items-center px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700">
+                    <i class="fas fa-headset w-5 h-5 flex-shrink-0"></i>
+                    <span class="nav-text ml-3">Customer Support</span>
+                </a>
+                
+                <a href="#theme-management" class="nav-item flex items-center px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700">
+                    <i class="fas fa-palette w-5 h-5 flex-shrink-0"></i>
+                    <span class="nav-text ml-3">Theme Management</span>
+                </a>
+                
+                <a href="#api-tokens" class="nav-item flex items-center px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700">
+                    <i class="fas fa-key w-5 h-5 flex-shrink-0"></i>
+                    <span class="nav-text ml-3">API Tokens</span>
+                </a>
+                
+                <a href="#financial" class="nav-item flex items-center px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700">
+                    <i class="fas fa-dollar-sign w-5 h-5 flex-shrink-0"></i>
+                    <span class="nav-text ml-3">Financial Management</span>
+                </a>
+                
+                <a href="#admin-settings" class="nav-item flex items-center px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700">
+                    <i class="fas fa-cog w-5 h-5 flex-shrink-0"></i>
+                    <span class="nav-text ml-3">Admin Settings</span>
+                </a>
+            </nav>
+
+            <!-- Collapse Button -->
+            <div class="px-4 py-4 border-t border-gray-200 dark:border-gray-700">
+                <button id="collapseBtn" class="flex items-center justify-center w-full px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700">
+                    <i id="collapseIcon" class="fas fa-chevron-left w-5 h-5"></i>
+                    <span id="collapseText" class="nav-text ml-3">Collapse</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="flex-1 flex flex-col overflow-hidden">
+            <!-- Top Navigation -->
+            <header class="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+                <div class="flex items-center justify-between px-6 py-4">
+                    <div class="flex items-center space-x-4">
+                        <button class="md:hidden p-2 rounded-md text-gray-400 hover:text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700" onclick="toggleMobileMenu()">
+                            <i class="fas fa-bars h-5 w-5"></i>
+                        </button>
+                        <div class="relative hidden md:block">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <i class="fas fa-search h-4 w-4 text-gray-400"></i>
+                            </div>
+                            <input type="search" placeholder="Search..." class="block w-64 pl-10 pr-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md leading-5 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                    </div>
+
+                    <div class="flex items-center space-x-4">
+                        <!-- Dark Mode Toggle - Hidden since we use dark mode only -->
+                        <button id="darkModeToggle" class="p-2 rounded-md text-gray-400 hover:text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 hidden">
+                            <i id="darkModeIcon" class="fas fa-sun h-5 w-5"></i>
+                        </button>
+
+                        <!-- Notifications -->
+                        <div class="relative">
+                            <button class="p-2 rounded-md text-gray-400 hover:text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700" onclick="toggleNotifications()">
+                                <i class="fas fa-bell h-5 w-5"></i>
+                                <span class="absolute top-0 right-0 block h-2 w-2 rounded-full bg-red-400 ring-2 ring-white dark:ring-gray-800"></span>
+                            </button>
+                        </div>
+
+                        <!-- User Menu -->
+                        <div class="relative">
+                            <button class="flex items-center space-x-3 p-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700" onclick="toggleUserMenu()">
+                                <img src="./public/placeholder-user.jpg" alt="User Avatar" class="h-8 w-8 rounded-full">
+                                <div class="hidden md:block text-left">
+                                    <div class="text-sm font-medium text-gray-900 dark:text-white">Admin User</div>
+                                    <div class="text-xs text-gray-500 dark:text-gray-400">admin@hushhly.com</div>
+                                </div>
+                                <i class="fas fa-chevron-down h-4 w-4 text-gray-400"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Main Content Area -->
+            <main class="flex-1 overflow-x-hidden overflow-y-auto bg-gray-50 dark:bg-gray-900">
+                <div class="container mx-auto px-6 py-8">
+                    <!-- Dashboard Header -->
+                    <div class="mb-8">
+                        <h1 class="text-3xl font-bold text-gray-900 dark:text-white">Dashboard</h1>
+                        <p class="mt-2 text-gray-600 dark:text-gray-400">Welcome to Hushhly Admin Panel</p>
+                    </div>
+
+                    <!-- Stats Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                        <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                            <div class="flex items-center">
+                                <div class="p-3 rounded-full bg-blue-100 dark:bg-blue-900">
+                                    <i class="fas fa-users text-blue-600 dark:text-blue-400 h-6 w-6"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-sm font-medium text-gray-600 dark:text-gray-400">Total Users</p>
+                                    <p class="text-2xl font-semibold text-gray-900 dark:text-white">12,543</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                            <div class="flex items-center">
+                                <div class="p-3 rounded-full bg-green-100 dark:bg-green-900">
+                                    <i class="fas fa-play text-green-600 dark:text-green-400 h-6 w-6"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-sm font-medium text-gray-600 dark:text-gray-400">Active Sessions</p>
+                                    <p class="text-2xl font-semibold text-gray-900 dark:text-white">3,247</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                            <div class="flex items-center">
+                                <div class="p-3 rounded-full bg-purple-100 dark:bg-purple-900">
+                                    <i class="fas fa-music text-purple-600 dark:text-purple-400 h-6 w-6"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-sm font-medium text-gray-600 dark:text-gray-400">Meditations</p>
+                                    <p class="text-2xl font-semibold text-gray-900 dark:text-white">156</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                            <div class="flex items-center">
+                                <div class="p-3 rounded-full bg-yellow-100 dark:bg-yellow-900">
+                                    <i class="fas fa-dollar-sign text-yellow-600 dark:text-yellow-400 h-6 w-6"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-sm font-medium text-gray-600 dark:text-gray-400">Revenue</p>
+                                    <p class="text-2xl font-semibold text-gray-900 dark:text-white">$5.99</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Charts Section -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                            <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">User Growth</h3>
+                            <div class="h-64 flex items-center justify-center text-gray-500 dark:text-gray-400">
+                                <i class="fas fa-chart-line text-4xl"></i>
+                                <span class="ml-4">Chart placeholder</span>
+                            </div>
+                        </div>
+
+                        <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+                            <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Popular Content</h3>
+                            <div class="h-64 flex items-center justify-center text-gray-500 dark:text-gray-400">
+                                <i class="fas fa-chart-pie text-4xl"></i>
+                                <span class="ml-4">Chart placeholder</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        // Sidebar collapse functionality
+        const sidebar = document.getElementById('sidebar');
+        const collapseBtn = document.getElementById('collapseBtn');
+        const collapseIcon = document.getElementById('collapseIcon');
+        const collapseText = document.getElementById('collapseText');
+        const logoText = document.getElementById('logoText');
+        const navTexts = document.querySelectorAll('.nav-text');
+
+        let isCollapsed = false;
+
+        collapseBtn.addEventListener('click', () => {
+            isCollapsed = !isCollapsed;
+            
+            if (isCollapsed) {
+                sidebar.classList.remove('sidebar-expanded');
+                sidebar.classList.add('sidebar-collapsed');
+                collapseIcon.classList.remove('fa-chevron-left');
+                collapseIcon.classList.add('fa-chevron-right');
+                logoText.style.opacity = '0';
+                collapseText.style.opacity = '0';
+                navTexts.forEach(text => text.style.opacity = '0');
+            } else {
+                sidebar.classList.remove('sidebar-collapsed');
+                sidebar.classList.add('sidebar-expanded');
+                collapseIcon.classList.remove('fa-chevron-right');
+                collapseIcon.classList.add('fa-chevron-left');
+                setTimeout(() => {
+                    logoText.style.opacity = '1';
+                    collapseText.style.opacity = '1';
+                    navTexts.forEach(text => text.style.opacity = '1');
+                }, 150);
+            }
+        });
+
+        // Dark mode toggle
+        const darkModeToggle = document.getElementById('darkModeToggle');
+        const darkModeIcon = document.getElementById('darkModeIcon');
+        const html = document.documentElement;
+
+        // Initialize dark mode as default
+        let isDarkMode = true;
+        html.classList.add('dark');
+        darkModeIcon.classList.remove('fa-moon');
+        darkModeIcon.classList.add('fa-sun');
+
+        darkModeToggle.addEventListener('click', () => {
+            isDarkMode = !isDarkMode;
+            
+            if (isDarkMode) {
+                html.classList.add('dark');
+                darkModeIcon.classList.remove('fa-moon');
+                darkModeIcon.classList.add('fa-sun');
+            } else {
+                html.classList.remove('dark');
+                darkModeIcon.classList.remove('fa-sun');
+                darkModeIcon.classList.add('fa-moon');
+            }
+        });
+
+        // Navigation active state and content switching
+        const navItems = document.querySelectorAll('.nav-item');
+        const mainContent = document.querySelector('main .container');
+        
+        // Content templates for different sections
+        const contentTemplates = {
+            dashboard: `
+                <div class="mb-8">
+                    <h1 class="text-3xl font-bold text-gray-900 dark:text-white">Dashboard</h1>
+                    <p class="mt-2 text-gray-600 dark:text-gray-400">Welcome to Hushhly Admin Panel</p>
+                </div>
+                
+                <!-- Stats Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm font-medium text-gray-600 dark:text-gray-400">Total Users</p>
+                                <p class="text-2xl font-bold text-gray-900 dark:text-white">20</p>
+                            </div>
+                            <div class="h-12 w-12 bg-blue-100 dark:bg-blue-900/20 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-users text-blue-600 dark:text-blue-400"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm font-medium text-gray-600 dark:text-gray-400">Active Sessions</p>
+                                <p class="text-2xl font-bold text-gray-900 dark:text-white">2</p>
+                            </div>
+                            <div class="h-12 w-12 bg-green-100 dark:bg-green-900/20 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-play text-green-600 dark:text-green-400"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm font-medium text-gray-600 dark:text-gray-400">Revenue</p>
+                                <p class="text-2xl font-bold text-gray-900 dark:text-white">$127</p>
+                            </div>
+                            <div class="h-12 w-12 bg-yellow-100 dark:bg-yellow-900/20 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-dollar-sign text-yellow-600 dark:text-yellow-400"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm font-medium text-gray-600 dark:text-gray-400">Growth Rate</p>
+                                <p class="text-2xl font-bold text-gray-900 dark:text-white">+8.2%</p>
+                            </div>
+                            <div class="h-12 w-12 bg-purple-100 dark:bg-purple-900/20 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-chart-line text-purple-600 dark:text-purple-400"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `,
+            meditation: `
+                <div class="mb-8">
+                    <h1 class="text-3xl font-bold text-gray-900 dark:text-white">Meditation Management</h1>
+                    <p class="mt-2 text-gray-600 dark:text-gray-400">Manage meditation sessions and content</p>
+                </div>
+                
+                <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+                    <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Meditation Sessions</h2>
+                    <p class="text-gray-600 dark:text-gray-400">Meditation management features will be implemented here.</p>
+                </div>
+            `,
+            'sleep-stories': `
+                <div class="mb-8">
+                    <h1 class="text-3xl font-bold text-gray-900 dark:text-white">Sleep Stories</h1>
+                    <p class="mt-2 text-gray-600 dark:text-gray-400">Manage sleep stories and audio content</p>
+                </div>
+                
+                <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+                    <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Sleep Stories Library</h2>
+                    <p class="text-gray-600 dark:text-gray-400">Sleep stories management features will be implemented here.</p>
+                </div>
+            `,
+            'user-analytics': `
+                <div class="mb-8">
+                    <h1 class="text-3xl font-bold text-gray-900 dark:text-white">User Analytics</h1>
+                    <p class="mt-2 text-gray-600 dark:text-gray-400">Comprehensive user behavior and engagement analytics</p>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+                    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700 hover:shadow-lg transition-shadow duration-300 cursor-pointer" onclick="animateCard(this)">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Daily Active Users</h3>
+                            <i class="fas fa-users text-blue-500 text-2xl"></i>
+                        </div>
+                        <p class="text-3xl font-bold text-gray-900 dark:text-white counter" data-target="2847">0</p>
+                        <p class="text-sm text-green-600 dark:text-green-400">+12.5% from yesterday</p>
+                    </div>
+                    
+                    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700 hover:shadow-lg transition-shadow duration-300 cursor-pointer" onclick="animateCard(this)">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Session Duration</h3>
+                            <i class="fas fa-clock text-green-500 text-2xl"></i>
+                        </div>
+                        <p class="text-3xl font-bold text-gray-900 dark:text-white">24m</p>
+                        <p class="text-sm text-green-600 dark:text-green-400">+3.2% from last week</p>
+                    </div>
+                    
+                    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700 hover:shadow-lg transition-shadow duration-300 cursor-pointer" onclick="animateCard(this)">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Engagement Rate</h3>
+                            <i class="fas fa-chart-line text-purple-500 text-2xl"></i>
+                        </div>
+                        <p class="text-3xl font-bold text-gray-900 dark:text-white counter" data-target="78.5">0</p>
+                        <p class="text-sm text-red-600 dark:text-red-400">-2.1% from last month</p>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">User Growth Trend</h3>
+                        <canvas id="userGrowthChart" width="400" height="200"></canvas>
+                    </div>
+                    
+                    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Engagement Distribution</h3>
+                        <canvas id="engagementChart" width="400" height="200"></canvas>
+                    </div>
+                </div>
+            `,
+            'user-retention': `
+                <div class="mb-8">
+                    <h1 class="text-3xl font-bold text-gray-900 dark:text-white">User Retention</h1>
+                    <p class="mt-2 text-gray-600 dark:text-gray-400">Track user retention and churn analytics</p>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Retention Rates</h3>
+                        <div class="space-y-4">
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600 dark:text-gray-400">Day 1</span>
+                                <span class="font-semibold text-gray-900 dark:text-white">85.2%</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600 dark:text-gray-400">Day 7</span>
+                                <span class="font-semibold text-gray-900 dark:text-white">62.8%</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600 dark:text-gray-400">Day 30</span>
+                                <span class="font-semibold text-gray-900 dark:text-white">34.5%</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Churn Analysis</h3>
+                        <div class="text-center">
+                            <p class="text-3xl font-bold text-red-600 dark:text-red-400">15.3%</p>
+                            <p class="text-gray-600 dark:text-gray-400">Monthly Churn Rate</p>
+                        </div>
+                    </div>
+                </div>
+            `,
+            'program-analytics': `
+                <div class="mb-8">
+                    <h1 class="text-3xl font-bold text-gray-900 dark:text-white">Program Analytics</h1>
+                    <p class="mt-2 text-gray-600 dark:text-gray-400">Analyze meditation program performance and user engagement</p>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700 hover:shadow-lg transition-all duration-300 hover:scale-105 cursor-pointer">
+                        <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-2">Total Programs</h3>
+                        <p class="text-2xl font-bold text-gray-900 dark:text-white counter" data-target="156">0</p>
+                        <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 mt-3">
+                            <div class="bg-blue-600 h-2 rounded-full progress-bar" data-width="75"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700 hover:shadow-lg transition-all duration-300 hover:scale-105 cursor-pointer">
+                        <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-2">Active Programs</h3>
+                        <p class="text-2xl font-bold text-gray-900 dark:text-white counter" data-target="89">0</p>
+                        <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 mt-3">
+                            <div class="bg-green-600 h-2 rounded-full progress-bar" data-width="60"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700 hover:shadow-lg transition-all duration-300 hover:scale-105 cursor-pointer">
+                        <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-2">Completion Rate</h3>
+                        <p class="text-2xl font-bold text-gray-900 dark:text-white"><span class="counter" data-target="67.8">0</span>%</p>
+                        <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 mt-3">
+                            <div class="bg-purple-600 h-2 rounded-full progress-bar" data-width="68"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700 hover:shadow-lg transition-all duration-300 hover:scale-105 cursor-pointer">
+                        <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-2">Avg. Rating</h3>
+                        <p class="text-2xl font-bold text-gray-900 dark:text-white"><span class="counter" data-target="4.6">0</span>/5</p>
+                        <div class="flex mt-2">
+                            <i class="fas fa-star text-yellow-400"></i>
+                            <i class="fas fa-star text-yellow-400"></i>
+                            <i class="fas fa-star text-yellow-400"></i>
+                            <i class="fas fa-star text-yellow-400"></i>
+                            <i class="fas fa-star-half-alt text-yellow-400"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700 mb-6">
+                    <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Program Performance Chart</h3>
+                    <canvas id="programChart" width="400" height="200"></canvas>
+                </div>
+            `,
+            subscription: `
+                <div class="mb-8">
+                    <h1 class="text-3xl font-bold text-gray-900 dark:text-white">Subscription Management</h1>
+                    <p class="mt-2 text-gray-600 dark:text-gray-400">Manage user subscriptions and billing</p>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Active Subscriptions</h3>
+                        <p class="text-3xl font-bold text-green-600 dark:text-green-400">2</p>
+                        <p class="text-sm text-gray-600 dark:text-gray-400">+1 this month</p>
+                    </div>
+                    
+                    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Monthly Revenue</h3>
+                        <p class="text-3xl font-bold text-blue-600 dark:text-blue-400">$18</p>
+                        <p class="text-sm text-gray-600 dark:text-gray-400">+2 from last month</p>
+                    </div>
+                    
+                    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Churn Rate</h3>
+                        <p class="text-3xl font-bold text-red-600 dark:text-red-400">3.2%</p>
+                        <p class="text-sm text-gray-600 dark:text-gray-400">-0.8% from last month</p>
+                    </div>
+                </div>
+            `,
+            notifications: `
+                <div class="mb-8">
+                    <h1 class="text-3xl font-bold text-gray-900 dark:text-white">Notifications</h1>
+                    <p class="mt-2 text-gray-600 dark:text-gray-400">Manage push notifications and user communications</p>
+                </div>
+                
+                <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700 mb-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Send New Notification</h3>
+                        <button onclick="openNotificationModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors duration-200 hover:scale-105 transform">
+                            <i class="fas fa-plus mr-2"></i>Create Notification
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+                    <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Recent Notifications</h3>
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors duration-200 cursor-pointer">
+                            <div>
+                                <p class="font-medium text-gray-900 dark:text-white">Welcome to Hushhly Premium</p>
+                                <p class="text-sm text-gray-600 dark:text-gray-400">Sent 2 hours ago • 1,234 recipients</p>
+                            </div>
+                            <div class="flex items-center space-x-3">
+                                <span class="text-green-600 dark:text-green-400 flex items-center">
+                                    <i class="fas fa-check-circle mr-1"></i>Delivered
+                                </span>
+                                <button onclick="editNotification(1)" class="text-blue-600 hover:text-blue-700 p-2">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button onclick="deleteNotification(1)" class="text-red-600 hover:text-red-700 p-2">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors duration-200 cursor-pointer">
+                            <div>
+                                <p class="font-medium text-gray-900 dark:text-white">New Meditation Program Available</p>
+                                <p class="text-sm text-gray-600 dark:text-gray-400">Sent 1 day ago • 2,847 recipients</p>
+                            </div>
+                            <div class="flex items-center space-x-3">
+                                <span class="text-yellow-600 dark:text-yellow-400 flex items-center">
+                                    <i class="fas fa-clock mr-1"></i>Pending
+                                </span>
+                                <button onclick="editNotification(2)" class="text-blue-600 hover:text-blue-700 p-2">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button onclick="deleteNotification(2)" class="text-red-600 hover:text-red-700 p-2">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `,
+            'customer-support': `
+                <div class="mb-8">
+                    <h1 class="text-3xl font-bold text-gray-900 dark:text-white">Customer Support</h1>
+                    <p class="mt-2 text-gray-600 dark:text-gray-400">Manage customer inquiries and support tickets</p>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+                        <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-2">Open Tickets</h3>
+                        <p class="text-2xl font-bold text-red-600 dark:text-red-400">23</p>
+                    </div>
+                    
+                    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+                        <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-2">In Progress</h3>
+                        <p class="text-2xl font-bold text-yellow-600 dark:text-yellow-400">15</p>
+                    </div>
+                    
+                    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+                        <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-2">Resolved Today</h3>
+                        <p class="text-2xl font-bold text-green-600 dark:text-green-400">47</p>
+                    </div>
+                    
+                    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+                        <h3 class="text-sm font-medium text-gray-600 dark:text-gray-400 mb-2">Avg. Response Time</h3>
+                        <p class="text-2xl font-bold text-blue-600 dark:text-blue-400">2.3h</p>
+                    </div>
+                </div>
+            `,
+            'theme-management': `
+                <div class="mb-8">
+                    <h1 class="text-3xl font-bold text-gray-900 dark:text-white">Theme Management</h1>
+                    <p class="mt-2 text-gray-600 dark:text-gray-400">Customize app themes and branding</p>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Current Theme</h3>
+                        <div class="flex items-center space-x-4 mb-4">
+                            <div class="w-16 h-16 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg"></div>
+                            <div>
+                                <p class="font-medium text-gray-900 dark:text-white">Hushhly Default</p>
+                                <p class="text-sm text-gray-600 dark:text-gray-400">Active theme</p>
+                            </div>
+                        </div>
+                        <button class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg" onclick="customizeTheme()">
+                            Customize Theme
+                        </button>
+                    </div>
+                    
+                    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Brand Assets</h3>
+                        <div class="space-y-3">
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600 dark:text-gray-400">Logo</span>
+                                <button class="text-blue-600 hover:text-blue-700" onclick="updateLogo()">Update</button>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600 dark:text-gray-400">Color Scheme</span>
+                                <button class="text-blue-600 hover:text-blue-700" onclick="modifyColors()">Modify</button>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600 dark:text-gray-400">Typography</span>
+                                <button class="text-blue-600 hover:text-blue-700" onclick="editTypography()">Edit</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `,
+            'api-tokens': `
+                <div class="mb-8">
+                    <h1 class="text-3xl font-bold text-gray-900 dark:text-white">API Tokens</h1>
+                    <p class="mt-2 text-gray-600 dark:text-gray-400">Manage API access tokens and integrations</p>
+                </div>
+                
+                <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700 mb-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white">API Tokens</h3>
+                        <button class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg" onclick="generateNewToken()">
+                            <i class="fas fa-plus mr-2"></i>Generate New Token
+                        </button>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                            <div>
+                                <p class="font-medium text-gray-900 dark:text-white">Production API Key</p>
+                                <p class="text-sm text-gray-600 dark:text-gray-400">Created on Jan 15, 2024 • Last used 2 hours ago</p>
+                            </div>
+                            <div class="flex space-x-2">
+                                <button class="text-blue-600 hover:text-blue-700" onclick="viewToken('production')" title="View Token">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <button class="text-red-600 hover:text-red-700" onclick="deleteToken('production')" title="Delete Token">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                            <div>
+                                <p class="font-medium text-gray-900 dark:text-white">Development API Key</p>
+                                <p class="text-sm text-gray-600 dark:text-gray-400">Created on Dec 20, 2023 • Last used 1 day ago</p>
+                            </div>
+                            <div class="flex space-x-2">
+                                <button class="text-blue-600 hover:text-blue-700" onclick="viewToken('development')" title="View Token">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <button class="text-red-600 hover:text-red-700" onclick="deleteToken('development')" title="Delete Token">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `,
+            users: `
+                <div class="mb-8">
+                    <h1 class="text-3xl font-bold text-gray-900 dark:text-white">User Management</h1>
+                    <p class="mt-2 text-gray-600 dark:text-gray-400">Manage user accounts and permissions</p>
+                </div>
+                
+                <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700 mb-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white">User Database</h3>
+                        <div class="flex space-x-3">
+                            <input type="text" id="userSearch" placeholder="Search users..." class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white" onkeyup="searchUsers()">
+                            <select id="userFilter" onchange="filterUsers()" class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white">
+                                <option value="all">All Users</option>
+                                <option value="premium">Premium</option>
+                                <option value="free">Free</option>
+                                <option value="active">Active</option>
+                                <option value="inactive">Inactive</option>
+                            </select>
+                            <button onclick="exportUsers()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg transition-colors duration-200">
+                                <i class="fas fa-download mr-2"></i>Export
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table id="usersTable" class="w-full">
+                            <thead>
+                                <tr class="border-b border-gray-200 dark:border-gray-700">
+                                    <th class="text-left py-3 px-4 font-semibold text-gray-900 dark:text-white cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-200" onclick="sortUsersTable('name')">
+                                        Name <i class="fas fa-sort ml-1"></i>
+                                    </th>
+                                    <th class="text-left py-3 px-4 font-semibold text-gray-900 dark:text-white cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-200" onclick="sortUsersTable('email')">
+                                        Email <i class="fas fa-sort ml-1"></i>
+                                    </th>
+                                    <th class="text-left py-3 px-4 font-semibold text-gray-900 dark:text-white cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-200" onclick="sortUsersTable('subscription')">
+                                        Subscription <i class="fas fa-sort ml-1"></i>
+                                    </th>
+                                    <th class="text-left py-3 px-4 font-semibold text-gray-900 dark:text-white cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-200" onclick="sortUsersTable('status')">
+                                        Status <i class="fas fa-sort ml-1"></i>
+                                    </th>
+                                    <th class="text-left py-3 px-4 font-semibold text-gray-900 dark:text-white cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-200" onclick="sortUsersTable('joined')">
+                                        Joined <i class="fas fa-sort ml-1"></i>
+                                    </th>
+                                    <th class="text-left py-3 px-4 font-semibold text-gray-900 dark:text-white">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usersTableBody">
+                                <tr class="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-200">
+                                    <td class="py-3 px-4 text-gray-900 dark:text-white">John Doe</td>
+                                    <td class="py-3 px-4 text-gray-600 dark:text-gray-400">john@example.com</td>
+                                    <td class="py-3 px-4">
+                                        <span class="bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300 px-2 py-1 rounded-full text-sm">Premium</span>
+                                    </td>
+                                    <td class="py-3 px-4">
+                                        <span class="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300 px-2 py-1 rounded-full text-sm">Active</span>
+                                    </td>
+                                    <td class="py-3 px-4 text-gray-600 dark:text-gray-400">2024-01-15</td>
+                                    <td class="py-3 px-4">
+                                        <div class="flex space-x-2">
+                                            <button onclick="editUser(1)" class="text-blue-600 hover:text-blue-700 p-1 hover:bg-blue-50 dark:hover:bg-blue-900 rounded transition-colors duration-200">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button onclick="viewUser(1)" class="text-green-600 hover:text-green-700 p-1 hover:bg-green-50 dark:hover:bg-green-900 rounded transition-colors duration-200">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button onclick="deleteUser(1)" class="text-red-600 hover:text-red-700 p-1 hover:bg-red-50 dark:hover:bg-red-900 rounded transition-colors duration-200">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr class="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-200">
+                                    <td class="py-3 px-4 text-gray-900 dark:text-white">Jane Smith</td>
+                                    <td class="py-3 px-4 text-gray-600 dark:text-gray-400">jane@example.com</td>
+                                    <td class="py-3 px-4">
+                                        <span class="bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300 px-2 py-1 rounded-full text-sm">Free</span>
+                                    </td>
+                                    <td class="py-3 px-4">
+                                        <span class="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300 px-2 py-1 rounded-full text-sm">Active</span>
+                                    </td>
+                                    <td class="py-3 px-4 text-gray-600 dark:text-gray-400">2024-02-20</td>
+                                    <td class="py-3 px-4">
+                                        <div class="flex space-x-2">
+                                            <button onclick="editUser(2)" class="text-blue-600 hover:text-blue-700 p-1 hover:bg-blue-50 dark:hover:bg-blue-900 rounded transition-colors duration-200">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button onclick="viewUser(2)" class="text-green-600 hover:text-green-700 p-1 hover:bg-green-50 dark:hover:bg-green-900 rounded transition-colors duration-200">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button onclick="deleteUser(2)" class="text-red-600 hover:text-red-700 p-1 hover:bg-red-50 dark:hover:bg-red-900 rounded transition-colors duration-200">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr class="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-200">
+                                    <td class="py-3 px-4 text-gray-900 dark:text-white">Mike Johnson</td>
+                                    <td class="py-3 px-4 text-gray-600 dark:text-gray-400">mike@example.com</td>
+                                    <td class="py-3 px-4">
+                                        <span class="bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300 px-2 py-1 rounded-full text-sm">Premium</span>
+                                    </td>
+                                    <td class="py-3 px-4">
+                                        <span class="bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300 px-2 py-1 rounded-full text-sm">Inactive</span>
+                                    </td>
+                                    <td class="py-3 px-4 text-gray-600 dark:text-gray-400">2023-12-10</td>
+                                    <td class="py-3 px-4">
+                                        <div class="flex space-x-2">
+                                            <button onclick="editUser(3)" class="text-blue-600 hover:text-blue-700 p-1 hover:bg-blue-50 dark:hover:bg-blue-900 rounded transition-colors duration-200">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button onclick="viewUser(3)" class="text-green-600 hover:text-green-700 p-1 hover:bg-green-50 dark:hover:bg-green-900 rounded transition-colors duration-200">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button onclick="deleteUser(3)" class="text-red-600 hover:text-red-700 p-1 hover:bg-red-50 dark:hover:bg-red-900 rounded transition-colors duration-200">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="flex justify-between items-center mt-4">
+                        <p class="text-sm text-gray-600 dark:text-gray-400">Showing 1-20 of 20 users</p>
+                        <div class="flex space-x-2">
+                            <button class="px-3 py-1 bg-blue-600 text-white rounded" onclick="goToPage(1)">1</button>
+                        </div>
+                    </div>
+                </div>
+            `,
+            analytics: `
+                <div class="mb-8">
+                    <h1 class="text-3xl font-bold text-gray-900 dark:text-white">Analytics</h1>
+                    <p class="mt-2 text-gray-600 dark:text-gray-400">View detailed analytics and reports</p>
+                </div>
+                
+                <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+                    <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Analytics Dashboard</h2>
+                    <p class="text-gray-600 dark:text-gray-400">Analytics features will be implemented here.</p>
+                </div>
+            `,
+            'admin-settings': `
+                <div class="mb-8">
+                    <h1 class="text-3xl font-bold text-gray-900 dark:text-white">Admin Settings</h1>
+                    <p class="mt-2 text-gray-600 dark:text-gray-400">Configure admin panel settings</p>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">General Settings</h3>
+                        <form id="generalSettingsForm" onsubmit="saveGeneralSettings(event)">
+                            <div class="mb-4">
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">App Name</label>
+                                <input type="text" id="appName" value="Hushhly" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white" oninput="validateField(this)">
+                                <div id="appNameError" class="text-red-500 text-sm mt-1 hidden">App name is required</div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Admin Email</label>
+                                <input type="email" id="adminEmail" value="admin@hushhly.com" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white" oninput="validateField(this)">
+                                <div id="adminEmailError" class="text-red-500 text-sm mt-1 hidden">Valid email is required</div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Timezone</label>
+                                <select id="timezone" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white">
+                                    <option value="UTC">UTC</option>
+                                    <option value="EST">Eastern Time</option>
+                                    <option value="PST">Pacific Time</option>
+                                    <option value="GMT">Greenwich Mean Time</option>
+                                </select>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label class="flex items-center">
+                                    <input type="checkbox" id="maintenanceMode" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                    <span class="ml-2 text-sm text-gray-700 dark:text-gray-300">Enable Maintenance Mode</span>
+                                </label>
+                            </div>
+                            
+                            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-lg transition-colors duration-200 hover:scale-105 transform">
+                                Save General Settings
+                            </button>
+                        </form>
+                    </div>
+                    
+                    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Security Settings</h3>
+                        <form id="securitySettingsForm" onsubmit="saveSecuritySettings(event)">
+                            <div class="mb-4">
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Session Timeout (minutes)</label>
+                                <input type="number" id="sessionTimeout" value="30" min="5" max="480" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white" oninput="validateField(this)">
+                                <div id="sessionTimeoutError" class="text-red-500 text-sm mt-1 hidden">Session timeout must be between 5 and 480 minutes</div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Max Login Attempts</label>
+                                <input type="number" id="maxLoginAttempts" value="5" min="1" max="10" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white" oninput="validateField(this)">
+                                <div id="maxLoginAttemptsError" class="text-red-500 text-sm mt-1 hidden">Max attempts must be between 1 and 10</div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label class="flex items-center">
+                                    <input type="checkbox" id="twoFactorAuth" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                    <span class="ml-2 text-sm text-gray-700 dark:text-gray-300">Require Two-Factor Authentication</span>
+                                </label>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label class="flex items-center">
+                                    <input type="checkbox" id="passwordExpiry" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                    <span class="ml-2 text-sm text-gray-700 dark:text-gray-300">Enable Password Expiry (90 days)</span>
+                                </label>
+                            </div>
+                            
+                            <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white py-2 px-4 rounded-lg transition-colors duration-200 hover:scale-105 transform">
+                                Save Security Settings
+                            </button>
+                        </form>
+                    </div>
+                    
+                    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Notification Settings</h3>
+                        <form id="notificationSettingsForm" onsubmit="saveNotificationSettings(event)">
+                            <div class="mb-4">
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Email Notifications</label>
+                                <div class="space-y-2">
+                                    <label class="flex items-center">
+                                        <input type="checkbox" id="emailNewUsers" checked class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                        <span class="ml-2 text-sm text-gray-700 dark:text-gray-300">New User Registrations</span>
+                                    </label>
+                                    <label class="flex items-center">
+                                        <input type="checkbox" id="emailSystemAlerts" checked class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                        <span class="ml-2 text-sm text-gray-700 dark:text-gray-300">System Alerts</span>
+                                    </label>
+                                    <label class="flex items-center">
+                                        <input type="checkbox" id="emailReports" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                        <span class="ml-2 text-sm text-gray-700 dark:text-gray-300">Weekly Reports</span>
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Push Notification Rate Limit (per hour)</label>
+                                <input type="number" id="pushRateLimit" value="100" min="1" max="1000" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white" oninput="validateField(this)">
+                                <div id="pushRateLimitError" class="text-red-500 text-sm mt-1 hidden">Rate limit must be between 1 and 1000</div>
+                            </div>
+                            
+                            <button type="submit" class="w-full bg-purple-600 hover:bg-purple-700 text-white py-2 px-4 rounded-lg transition-colors duration-200 hover:scale-105 transform">
+                                Save Notification Settings
+                            </button>
+                        </form>
+                    </div>
+                    
+                    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">API Configuration</h3>
+                        <form id="apiSettingsForm" onsubmit="saveApiSettings(event)">
+                            <div class="mb-4">
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">API Rate Limit (requests/minute)</label>
+                                <input type="number" id="apiRateLimit" value="1000" min="100" max="10000" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white" oninput="validateField(this)">
+                                <div id="apiRateLimitError" class="text-red-500 text-sm mt-1 hidden">API rate limit must be between 100 and 10000</div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">API Version</label>
+                                <select id="apiVersion" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white">
+                                    <option value="v1">Version 1.0</option>
+                                    <option value="v2" selected>Version 2.0</option>
+                                    <option value="v3">Version 3.0 (Beta)</option>
+                                </select>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label class="flex items-center">
+                                    <input type="checkbox" id="apiLogging" checked class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                    <span class="ml-2 text-sm text-gray-700 dark:text-gray-300">Enable API Request Logging</span>
+                                </label>
+                            </div>
+                            
+                            <button type="submit" class="w-full bg-orange-600 hover:bg-orange-700 text-white py-2 px-4 rounded-lg transition-colors duration-200 hover:scale-105 transform">
+                                Save API Settings
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            `
+        };
+        
+        navItems.forEach(item => {
+            item.addEventListener('click', (e) => {
+                e.preventDefault();
+                
+                // Remove active class from all items
+                navItems.forEach(nav => {
+                    nav.classList.remove('bg-blue-50', 'dark:bg-blue-900/20', 'text-blue-700', 'dark:text-blue-300');
+                    nav.classList.add('text-gray-700', 'dark:text-gray-300');
+                });
+                
+                // Add active class to clicked item
+                item.classList.add('bg-blue-50', 'dark:bg-blue-900/20', 'text-blue-700', 'dark:text-blue-300');
+                item.classList.remove('text-gray-700', 'dark:text-gray-300');
+                
+                // Get the section from href
+                const href = item.getAttribute('href');
+                const section = href.replace('#', '');
+                
+                // Update content
+                if (contentTemplates[section]) {
+                    mainContent.innerHTML = contentTemplates[section];
+                }
+            });
+        });
+        
+        // Modal functionality
+        function openNotificationModal() {
+            const modal = document.getElementById('notificationModal');
+            if (!modal) {
+                createNotificationModal();
+            }
+            document.getElementById('notificationModal').classList.remove('hidden');
+        }
+        
+        function closeNotificationModal() {
+            document.getElementById('notificationModal').classList.add('hidden');
+        }
+        
+        function createNotificationModal() {
+            const modalHTML = `
+                <div id="notificationModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+                    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 w-full max-w-md mx-4 transform transition-all duration-300 scale-95 hover:scale-100">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Create New Notification</h3>
+                            <button onclick="closeNotificationModal()" class="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                        <form id="notificationForm" onsubmit="submitNotification(event)">
+                            <div class="mb-4">
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Title</label>
+                                <input type="text" id="notificationTitle" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white">
+                            </div>
+                            <div class="mb-4">
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Message</label>
+                                <textarea id="notificationMessage" required rows="3" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"></textarea>
+                            </div>
+                            <div class="mb-4">
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Target Audience</label>
+                                <select id="notificationAudience" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white">
+                                    <option value="all">All Users</option>
+                                    <option value="premium">Premium Users</option>
+                                    <option value="free">Free Users</option>
+                                </select>
+                            </div>
+                            <div class="flex justify-end space-x-3">
+                                <button type="button" onclick="closeNotificationModal()" class="px-4 py-2 text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200">Cancel</button>
+                                <button type="submit" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors duration-200">Send Notification</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            `;
+            document.body.insertAdjacentHTML('beforeend', modalHTML);
+        }
+        
+        function submitNotification(event) {
+            event.preventDefault();
+            const title = document.getElementById('notificationTitle').value;
+            const message = document.getElementById('notificationMessage').value;
+            const audience = document.getElementById('notificationAudience').value;
+            
+            // Simulate sending notification
+            alert(`Notification "${title}" sent to ${audience} users!`);
+            closeNotificationModal();
+            document.getElementById('notificationForm').reset();
+        }
+        
+        function editNotification(id) {
+            alert(`Edit notification ${id} - Feature coming soon!`);
+        }
+        
+        function deleteNotification(id) {
+            if (confirm('Are you sure you want to delete this notification?')) {
+                alert(`Notification ${id} deleted!`);
+            }
+        }
+        
+        // Interactive data table functionality
+        function sortUsersTable(column) {
+            alert(`Sorting users by ${column} - Feature coming soon!`);
+        }
+        
+        function searchUsers() {
+            const searchTerm = document.getElementById('userSearch').value.toLowerCase();
+            const rows = document.querySelectorAll('#usersTableBody tr');
+            
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                if (text.includes(searchTerm)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+        
+        function filterUsers() {
+            const filter = document.getElementById('userFilter').value;
+            const rows = document.querySelectorAll('#usersTableBody tr');
+            
+            rows.forEach(row => {
+                if (filter === 'all') {
+                    row.style.display = '';
+                } else {
+                    const text = row.textContent.toLowerCase();
+                    if (text.includes(filter.toLowerCase())) {
+                        row.style.display = '';
+                    } else {
+                        row.style.display = 'none';
+                    }
+                }
+            });
+        }
+        
+        function exportUsers() {
+            alert('Exporting user data - Feature coming soon!');
+        }
+        
+        function editUser(id) {
+            alert(`Edit user ${id} - Feature coming soon!`);
+        }
+        
+        function viewUser(id) {
+            alert(`View user ${id} details - Feature coming soon!`);
+        }
+        
+        function deleteUser(id) {
+            if (confirm('Are you sure you want to delete this user?')) {
+                alert(`User ${id} deleted!`);
+            }
+        }
+        
+        // Interactive data table functionality
+        function sortTable(column) {
+            alert(`Sorting by ${column} - Feature coming soon!`);
+        }
+        
+        function filterTable(filter) {
+            alert(`Filtering by ${filter} - Feature coming soon!`);
+        }
+        
+        // Form validation
+        function validateForm(formId) {
+            const form = document.getElementById(formId);
+            const inputs = form.querySelectorAll('input[required], textarea[required], select[required]');
+            let isValid = true;
+            
+            inputs.forEach(input => {
+                if (!input.value.trim()) {
+                    input.classList.add('border-red-500');
+                    isValid = false;
+                } else {
+                    input.classList.remove('border-red-500');
+                }
+            });
+            
+            return isValid;
+        }
+        
+        // Real-time field validation
+        function validateField(field) {
+            const fieldId = field.id;
+            const errorDiv = document.getElementById(fieldId + 'Error');
+            let isValid = true;
+            
+            // Remove previous error styling
+            field.classList.remove('border-red-500', 'border-green-500');
+            if (errorDiv) errorDiv.classList.add('hidden');
+            
+            // Validate based on field type and requirements
+            if (field.required && !field.value.trim()) {
+                isValid = false;
+                if (errorDiv) {
+                    errorDiv.textContent = 'This field is required';
+                    errorDiv.classList.remove('hidden');
+                }
+            } else if (field.type === 'email' && field.value) {
+                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                if (!emailRegex.test(field.value)) {
+                    isValid = false;
+                    if (errorDiv) {
+                        errorDiv.textContent = 'Please enter a valid email address';
+                        errorDiv.classList.remove('hidden');
+                    }
+                }
+            } else if (field.type === 'number' && field.value) {
+                const value = parseInt(field.value);
+                const min = parseInt(field.min);
+                const max = parseInt(field.max);
+                
+                if (min && value < min) {
+                    isValid = false;
+                    if (errorDiv) {
+                        errorDiv.textContent = `Value must be at least ${min}`;
+                        errorDiv.classList.remove('hidden');
+                    }
+                } else if (max && value > max) {
+                    isValid = false;
+                    if (errorDiv) {
+                        errorDiv.textContent = `Value must be at most ${max}`;
+                        errorDiv.classList.remove('hidden');
+                    }
+                }
+            }
+            
+            // Apply styling based on validation result
+            if (field.value.trim()) {
+                field.classList.add(isValid ? 'border-green-500' : 'border-red-500');
+            }
+            
+            return isValid;
+        }
+        
+        // Settings form handlers
+        function saveGeneralSettings(event) {
+            event.preventDefault();
+            
+            const form = event.target;
+            const formData = new FormData(form);
+            
+            // Validate all fields
+            let isValid = true;
+            const inputs = form.querySelectorAll('input[required], select[required]');
+            inputs.forEach(input => {
+                if (!validateField(input)) {
+                    isValid = false;
+                }
+            });
+            
+            if (isValid) {
+                // Simulate saving
+                const button = form.querySelector('button[type="submit"]');
+                const originalText = button.textContent;
+                button.textContent = 'Saving...';
+                button.disabled = true;
+                
+                setTimeout(() => {
+                    button.textContent = 'Saved!';
+                    button.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+                    button.classList.add('bg-green-600');
+                    
+                    setTimeout(() => {
+                        button.textContent = originalText;
+                        button.disabled = false;
+                        button.classList.remove('bg-green-600');
+                        button.classList.add('bg-blue-600', 'hover:bg-blue-700');
+                    }, 2000);
+                }, 1000);
+            }
+        }
+        
+        function saveSecuritySettings(event) {
+            event.preventDefault();
+            
+            const form = event.target;
+            
+            // Validate all fields
+            let isValid = true;
+            const inputs = form.querySelectorAll('input[required]');
+            inputs.forEach(input => {
+                if (!validateField(input)) {
+                    isValid = false;
+                }
+            });
+            
+            if (isValid) {
+                // Simulate saving
+                const button = form.querySelector('button[type="submit"]');
+                const originalText = button.textContent;
+                button.textContent = 'Saving...';
+                button.disabled = true;
+                
+                setTimeout(() => {
+                    button.textContent = 'Saved!';
+                    button.classList.remove('bg-green-600', 'hover:bg-green-700');
+                    button.classList.add('bg-emerald-600');
+                    
+                    setTimeout(() => {
+                        button.textContent = originalText;
+                        button.disabled = false;
+                        button.classList.remove('bg-emerald-600');
+                        button.classList.add('bg-green-600', 'hover:bg-green-700');
+                    }, 2000);
+                }, 1000);
+            }
+        }
+        
+        function saveNotificationSettings(event) {
+            event.preventDefault();
+            
+            const form = event.target;
+            
+            // Validate all fields
+            let isValid = true;
+            const inputs = form.querySelectorAll('input[required]');
+            inputs.forEach(input => {
+                if (!validateField(input)) {
+                    isValid = false;
+                }
+            });
+            
+            if (isValid) {
+                // Simulate saving
+                const button = form.querySelector('button[type="submit"]');
+                const originalText = button.textContent;
+                button.textContent = 'Saving...';
+                button.disabled = true;
+                
+                setTimeout(() => {
+                    button.textContent = 'Saved!';
+                    button.classList.remove('bg-purple-600', 'hover:bg-purple-700');
+                    button.classList.add('bg-green-600');
+                    
+                    setTimeout(() => {
+                        button.textContent = originalText;
+                        button.disabled = false;
+                        button.classList.remove('bg-green-600');
+                        button.classList.add('bg-purple-600', 'hover:bg-purple-700');
+                    }, 2000);
+                }, 1000);
+            }
+        }
+        
+        function saveApiSettings(event) {
+            event.preventDefault();
+            
+            const form = event.target;
+            
+            // Validate all fields
+            let isValid = true;
+            const inputs = form.querySelectorAll('input[required]');
+            inputs.forEach(input => {
+                if (!validateField(input)) {
+                    isValid = false;
+                }
+            });
+            
+            if (isValid) {
+                // Simulate saving
+                const button = form.querySelector('button[type="submit"]');
+                const originalText = button.textContent;
+                button.textContent = 'Saving...';
+                button.disabled = true;
+                
+                setTimeout(() => {
+                    button.textContent = 'Saved!';
+                    button.classList.remove('bg-orange-600', 'hover:bg-orange-700');
+                    button.classList.add('bg-green-600');
+                    
+                    setTimeout(() => {
+                        button.textContent = originalText;
+                        button.disabled = false;
+                        button.classList.remove('bg-green-600');
+                        button.classList.add('bg-orange-600', 'hover:bg-orange-700');
+                    }, 2000);
+                }, 1000);
+            }
+        }
+        
+        // Theme Management Functions
+        function customizeTheme() {
+            showNotification('Theme customization panel opened!', 'success');
+            // Simulate opening theme customization
+            console.log('Opening theme customization panel...');
+        }
+        
+        function updateLogo() {
+            showNotification('Logo update dialog opened!', 'info');
+            // Simulate logo update
+            console.log('Opening logo update dialog...');
+        }
+        
+        function modifyColors() {
+            showNotification('Color scheme editor opened!', 'info');
+            // Simulate color modification
+            console.log('Opening color scheme editor...');
+        }
+        
+        function editTypography() {
+            showNotification('Typography editor opened!', 'info');
+            // Simulate typography editing
+            console.log('Opening typography editor...');
+        }
+        
+        // API Token Functions
+        function generateNewToken() {
+            showNotification('Generating new API token...', 'info');
+            setTimeout(() => {
+                const newToken = 'hsh_' + Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+                showNotification(`New token generated: ${newToken.substring(0, 20)}...`, 'success');
+            }, 1500);
+        }
+        
+        function viewToken(tokenType) {
+            const tokens = {
+                'production': 'hsh_prod_a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6',
+                'development': 'hsh_dev_z9y8x7w6v5u4t3s2r1q0p9o8n7m6l5k4'
+            };
+            
+            const token = tokens[tokenType];
+            if (token) {
+                // Create a temporary input to copy to clipboard
+                const tempInput = document.createElement('input');
+                tempInput.value = token;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempInput);
+                
+                showNotification(`${tokenType.charAt(0).toUpperCase() + tokenType.slice(1)} token copied to clipboard!`, 'success');
+            }
+        }
+        
+        function deleteToken(tokenType) {
+            if (confirm(`Are you sure you want to delete the ${tokenType} API token? This action cannot be undone.`)) {
+                showNotification(`${tokenType.charAt(0).toUpperCase() + tokenType.slice(1)} token deleted successfully!`, 'success');
+                // Simulate token deletion
+                console.log(`Deleting ${tokenType} token...`);
+            }
+        }
+        
+        // Additional Button Functions
+        function toggleMobileMenu() {
+            showNotification('Mobile menu toggled!', 'info');
+            // Simulate mobile menu toggle
+            console.log('Toggling mobile menu...');
+        }
+        
+        function toggleNotifications() {
+            showNotification('Notifications panel opened!', 'info');
+            // Simulate notifications panel
+            console.log('Opening notifications panel...');
+        }
+        
+        function toggleUserMenu() {
+            showNotification('User menu opened!', 'info');
+            // Simulate user menu
+            console.log('Opening user menu...');
+        }
+        
+        function goToPage(pageNumber) {
+            showNotification(`Navigating to page ${pageNumber}!`, 'info');
+            // Simulate page navigation
+            console.log(`Going to page ${pageNumber}...`);
+        }
+        
+        // Add hover animations to cards
+        document.addEventListener('DOMContentLoaded', function() {
+            const cards = document.querySelectorAll('.bg-white, .bg-gray-50');
+            cards.forEach(card => {
+                card.addEventListener('mouseenter', function() {
+                    this.style.transform = 'translateY(-2px)';
+                    this.style.boxShadow = '0 4px 12px rgba(0, 0, 0, 0.1)';
+                    this.style.transition = 'all 0.3s ease';
+                });
+                
+                card.addEventListener('mouseleave', function() {
+                    this.style.transform = 'translateY(0)';
+                    this.style.boxShadow = '';
+                });
+            });
+            
+            // Add hover effects to buttons
+            const buttons = document.querySelectorAll('button');
+            buttons.forEach(button => {
+                button.addEventListener('mouseenter', function() {
+                    if (!this.disabled) {
+                        this.style.transition = 'all 0.2s ease';
+                    }
+                });
+            });
+            
+            // Add focus effects to form inputs
+            const inputs = document.querySelectorAll('input, select, textarea');
+            inputs.forEach(input => {
+                input.addEventListener('focus', function() {
+                    this.style.transform = 'scale(1.02)';
+                    this.style.transition = 'transform 0.2s ease';
+                });
+                
+                input.addEventListener('blur', function() {
+                    this.style.transform = 'scale(1)';
+                });
+            });
+        });
+    </script>
+</body>
+</html>
