@@ -3,7 +3,8 @@
 import type React from "react"
 
 import { useState } from "react"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
+import { signIn } from "next-auth/react"
 import { Eye, EyeOff } from "lucide-react"
 import { Logo } from "@/components/logo"
 import { Button } from "@/components/ui/button"
@@ -13,43 +14,54 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 
 export default function LoginPage() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const callbackUrl = searchParams.get("callbackUrl") || "/dashboard"
   const [showPassword, setShowPassword] = useState(false)
   const [username, setUsername] = useState("hushhly123@gmail.com")
   const [password, setPassword] = useState("admin")
   const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
+    setError(null)
 
-    // Simulate loading
-    setTimeout(() => {
-      router.push("/dashboard")
-    }, 1000)
+    const res = await signIn("credentials", {
+      email: username,
+      password,
+      redirect: false,
+      callbackUrl,
+    })
+
+    setIsLoading(false)
+
+    if (res?.error) {
+      setError("Email atau password salah.")
+      return
+    }
+
+    router.push(callbackUrl)
   }
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-blue-50">
-      <Card className="w-full max-w-md shadow-lg animate-in fade-in slide-in-from-bottom-4 duration-700">
-        <CardHeader className="space-y-1 text-center">
-          <div className="flex justify-center mb-4 animate-in zoom-in-50 duration-500">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-gray-900 dark:to-gray-800">
+      <Card className="w-[420px] shadow-lg">
+        <CardHeader className="space-y-1">
+          <div className="flex items-center justify-center gap-2 mb-2">
             <Logo />
+            <span className="text-lg font-semibold">Hushhly Admin</span>
           </div>
-          <CardTitle className="text-2xl font-bold">Admin Login</CardTitle>
-          <CardDescription>Enter your credentials to access the admin panel</CardDescription>
+          <CardTitle className="text-2xl text-center">Masuk ke akun</CardTitle>
+          <CardDescription className="text-center">Gunakan kredensial admin default</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2 animate-in fade-in slide-in-from-bottom-2 duration-500 delay-100">
-              <Label htmlFor="username">Email</Label>
-              <Input
-                id="username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                className="bg-blue-50 transition-all duration-300 hover:bg-blue-100 focus:ring-2 focus:ring-blue-500"
-              />
+            <div className="space-y-2">
+              <Label htmlFor="email">Email</Label>
+              <Input id="email" type="email" value={username} onChange={(e) => setUsername(e.target.value)} required />
             </div>
-            <div className="space-y-2 animate-in fade-in slide-in-from-bottom-2 duration-500 delay-200">
+            <div className="space-y-2">
               <Label htmlFor="password">Password</Label>
               <div className="relative">
                 <Input
@@ -57,53 +69,24 @@ export default function LoginPage() {
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="bg-blue-50 pr-10 transition-all duration-300 hover:bg-blue-100 focus:ring-2 focus:ring-blue-500"
+                  required
                 />
-                <Button
+                <button
                   type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="absolute right-0 top-0 h-full px-3 py-2 text-gray-400 transition-all duration-300 hover:text-gray-700"
-                  onClick={() => setShowPassword(!showPassword)}
+                  onClick={() => setShowPassword((s) => !s)}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  <span className="sr-only">{showPassword ? "Hide password" : "Show password"}</span>
-                </Button>
+                </button>
               </div>
             </div>
-            <Button
-              type="submit"
-              className="w-full bg-blue-600 hover:bg-blue-700 transition-all duration-300 animate-in fade-in slide-in-from-bottom-2 duration-500 delay-300"
-              disabled={isLoading}
-            >
-              {isLoading ? (
-                <span className="flex items-center">
-                  <svg
-                    className="animate-spin -ml-1 mr-3 h-5 w-5 text-white"
-                    xmlns="http://www.w3.org/2000/svg"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                  >
-                    <circle
-                      className="opacity-25"
-                      cx="12"
-                      cy="12"
-                      r="10"
-                      stroke="currentColor"
-                      strokeWidth="4"
-                    ></circle>
-                    <path
-                      className="opacity-75"
-                      fill="currentColor"
-                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                    ></path>
-                  </svg>
-                  Logging in...
-                </span>
-              ) : (
-                "Login"
-              )}
+            {error && <p className="text-sm text-red-600">{error}</p>}
+            <Button type="submit" className="w-full" disabled={isLoading}>
+              {isLoading ? "Signing In..." : "Masuk"}
             </Button>
+            <p className="text-xs text-muted-foreground text-center">
+              Admin default: <code>hushhly123@gmail.com</code> / <code>admin</code>
+            </p>
           </form>
         </CardContent>
       </Card>
