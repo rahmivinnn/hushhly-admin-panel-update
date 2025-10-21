@@ -1,0 +1,11 @@
+[
+  {
+    "id": "ed0773db-4317-44f3-82fc-027f8d0bb798",
+    "email": "hushhly123@gmail.com",
+    "name": "Admin",
+    "passwordHash": "$2b$10$IshVne5QH3XqweCtYuzkvubi80qQSN8Zli1MFn6sFXAUuvDReOzzG",
+    "role": "admin",
+    "createdAt": "2025-10-21T04:20:50.989Z",
+    "updatedAt": "2025-10-21T04:20:50.989Z"
+  }
+]

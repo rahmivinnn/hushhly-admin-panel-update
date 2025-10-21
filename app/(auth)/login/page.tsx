@@ -37,7 +37,7 @@ export default function LoginPage() {
     setIsLoading(false)
 
     if (res?.error) {
-      setError("Email atau password salah.")
+      setError("Incorrect email or password.")
       return
     }
 
@@ -52,8 +52,8 @@ export default function LoginPage() {
             <Logo />
             <span className="text-lg font-semibold">Hushhly Admin</span>
           </div>
-          <CardTitle className="text-2xl text-center">Masuk ke akun</CardTitle>
-          <CardDescription className="text-center">Gunakan kredensial admin default</CardDescription>
+          <CardTitle className="text-2xl text-center">Sign in to your account</CardTitle>
+          <CardDescription className="text-center">Use the default admin credentials</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -82,10 +82,10 @@ export default function LoginPage() {
             </div>
             {error && <p className="text-sm text-red-600">{error}</p>}
             <Button type="submit" className="w-full" disabled={isLoading}>
-              {isLoading ? "Signing In..." : "Masuk"}
+              {isLoading ? "Signing In..." : "Sign In"}
             </Button>
             <p className="text-xs text-muted-foreground text-center">
-              Admin default: <code>hushhly123@gmail.com</code> / <code>admin</code>
+              Default admin: <code>hushhly123@gmail.com</code> / <code>admin</code>
             </p>
           </form>
         </CardContent>

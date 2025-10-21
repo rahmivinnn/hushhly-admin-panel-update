@@ -1,12 +1,11 @@
 import Link from "next/link"
+import Image from "next/image"
 import { cn } from "@/lib/utils"
 
 export function Logo({ className }: { className?: string }) {
   return (
-    <Link href="/" aria-label="Hushhly Admin" className={cn("flex items-center", className)}>
-      <div className="h-8 w-8 rounded-md bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white font-bold">
-        H
-      </div>
+    <Link href="/" aria-label="Hushhly Admin" className={cn("flex items-center gap-2", className)}>
+      <Image src="/hushhly-logo.png" width={32} height={32} alt="Hushhly logo" className="h-8 w-8" />
       <span className="sr-only">Hushhly Admin</span>
     </Link>
   )
